@@ -132,6 +132,13 @@ Every delegation names: objective, repo/cwd/ref, edit boundary, success
 criteria, and expected output. Launch async by default; fetch the result with
 a single `acp_delegate_wait` call, never poll.
 
+Workers run a smaller model. Brief them like a junior dev: exact files, the
+literal change or a code sketch, relevant conventions, the command that
+verifies it, and what a pass looks like. Never assume they will infer intent.
+Tell them: if blocked, try the obvious fixes; if those fail or you are
+struggling, stop and report back to the parent with what you tried, instead of
+guessing or looping.
+
 Root-cause diagnosis stays in the parent (or a bounded read-only `oracle`),
 never an async worker. Give a worker a hypothesis plus the concrete edit
 plus the one check that verifies it, not "go diagnose". If the cause may live
