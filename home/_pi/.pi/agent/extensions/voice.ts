@@ -1,5 +1,6 @@
 import { spawn, execFile, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
@@ -15,6 +16,7 @@ const MODEL_NAMES = [
 ];
 const ACTIVE_FILE = `${MODEL_DIR}/active.txt`;
 const WAV = "/tmp/pi-voice.wav";
+const SOUND = `${homedir()}/.local/share/sounds/pi-turn.mp3`; // same chime as tmux-notify.ts
 const DOWNLOADS = MODEL_NAMES.map(
     (name) => `mkdir -p ~/.local/share/whisper/models && cd ~/.local/share/whisper/models && curl -L -o ${name} "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/${name}"`,
 );
@@ -73,11 +75,10 @@ export default function voice(pi: ExtensionAPI) {
             ctx.ui.notify("No speech detected", "warning");
             return;
         }
-        try {
-            pi.sendUserMessage(text);
-        } catch {
-            pi.sendUserMessage(text, { deliverAs: "steer" });
-        }
+        // Leave the text in the editor for review; append so a half-typed prompt survives.
+        const current = ctx.ui.getEditorText();
+        ctx.ui.setEditorText(current ? `${current} ${text}` : text);
+        execFile("paplay", [SOUND], () => {});
     }
 
     async function toggle(ctx: ExtensionContext) {
@@ -97,7 +98,7 @@ export default function voice(pi: ExtensionAPI) {
     }
 
     pi.registerShortcut("f10", {
-        description: "Voice: press to start recording, press again to stop and submit",
+        description: "Voice: press to start recording, press again to stop and insert the text into the prompt",
         handler: toggle,
     });
 
