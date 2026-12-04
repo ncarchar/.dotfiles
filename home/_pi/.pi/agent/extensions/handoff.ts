@@ -8,6 +8,7 @@
  *   /handoff now implement this for teams as well
  *   /handoff execute phase one of the plan
  *   /handoff check other places that need this fix
+ *   /handoff            (no goal: read-only handoff, understand only, no changes)
  *
  * The generated prompt appears as a draft in the editor for review/editing.
  */
@@ -21,7 +22,7 @@ const SYSTEM_PROMPT = `You are a context transfer assistant. Given a conversatio
 
 1. Summarizes relevant context from the conversation (decisions made, approaches taken, key findings)
 2. Lists any relevant files that were discussed or modified
-3. Clearly states the next task based on the user's goal
+3. Clearly states the next task based on the user's goal. If the goal says the handoff is READ-ONLY, the Task section must say that the first and only step is to read and understand the context and files, and that no changes may be made until the user gives an instruction
 4. Is self-contained - the new thread should be able to proceed without the old conversation
 
 Format your response as a prompt the user can send to start the new thread. Be concise but include all necessary context. Do not include any preamble like "Here's the prompt" - just output the prompt itself.
@@ -38,6 +39,8 @@ Files involved:
 
 ## Task
 [Clear description of what to do next based on user's goal]`;
+
+const READ_ONLY_GOAL = `No specific task was given. This is a READ-ONLY handoff: the new thread must only read and understand the context above and the relevant files. Make NO changes (no edits, writes, commits, or state-changing commands) until the user gives a concrete instruction.`;
 
 function entryToMessage(entry: SessionEntry): AgentMessage | undefined {
 	if (entry.type === "message") {
@@ -91,11 +94,7 @@ export default function (pi: ExtensionAPI) {
 				return;
 			}
 
-			const goal = args.trim();
-			if (!goal) {
-				ctx.ui.notify("Usage: /handoff <goal for new thread>", "error");
-				return;
-			}
+			const goal = args.trim() || READ_ONLY_GOAL;
 
 			// Gather conversation context from current branch. If the branch was compacted,
 			// include the compaction summary plus entries from firstKeptEntryId onward.
