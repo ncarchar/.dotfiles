@@ -40,7 +40,9 @@ Files involved:
 ## Task
 [Clear description of what to do next based on user's goal]`;
 
-const READ_ONLY_GOAL = `No specific task was given. This is a READ-ONLY handoff: the new thread must only read and understand the context above and the relevant files. Make NO changes (no edits, writes, commits, or state-changing commands) until the user gives a concrete instruction.`;
+const READ_ONLY_GOAL = `No specific task was given. This is a READ-ONLY handoff: the new thread must only read and understand the context above and the relevant files. Make NO changes (no edits, writes, commits, or state-changing commands) until the user gives a concrete instruction.
+
+Keep the handoff succinct and general. Assume the next agent works on the same slice/feature/repo but that the specifics will differ, so do not get overly specific: give only the core facts and the key files.`;
 
 function entryToMessage(entry: SessionEntry): AgentMessage | undefined {
 	if (entry.type === "message") {
