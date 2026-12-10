@@ -19,7 +19,8 @@
             "cache.nixos.org",
             "channels.nixos.org",
             "repo1.maven.org",
-            "repo.maven.apache.org"
+            "repo.maven.apache.org",
+            "*.amazonaws.com"
         ],
         "deniedDomains": []
     },

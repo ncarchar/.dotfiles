@@ -155,14 +155,22 @@ function renderFooter(
     // Line 3: extension statuses, sorted by key.
     const statuses = footerData.getExtensionStatuses();
 
-    // Line 1: cwd, truncated to the terminal width.
+    // Line 1: cwd, truncated to the terminal width; the "aws" status (set by
+    // aws-profile.ts) is right-aligned above the model.
     const dots = theme.fg("dim", "...");
-    lines.push(truncateToWidth(theme.fg("dim", pwd), width, dots));
+    const aws = sanitizeStatusText(statuses.get("aws") ?? "");
+    if (aws && visibleWidth(aws) + 2 < width) {
+        const left = truncateToWidth(theme.fg("dim", pwd), width - visibleWidth(aws) - 2, dots, true);
+        lines.push(left + "  " + theme.fg("dim", aws));
+    } else {
+        lines.push(truncateToWidth(theme.fg("dim", pwd), width, dots));
+    }
     lines.push(dimStatsLeft + dimRemainder);
     lines.push("");
 
     if (statuses.size > 0) {
         const statusLine = Array.from(statuses.entries())
+            .filter(([key]) => key !== "aws")
             .sort(([a], [b]) => a.localeCompare(b))
             .map(([, text]) => sanitizeStatusText(text))
             .join(" ");

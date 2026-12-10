@@ -37,6 +37,21 @@ A name that does not exist yet becomes a mount point: a char device (`c`),
 These hold no data and are not repo files, secrets, or leaked host dotfiles.
 Do not read, edit, or commit them, and do not flag them as leaks. Ignore them.
 
+# aws
+
+The user picks a profile with `/aws` in the footer; the sandbox gives you only
+that role's short-lived credentials as `AWS_*` env vars. `~/.aws` is hidden,
+so there are no other profiles and no SSO token.
+
+- Run read-only AWS calls only. Never create, update, delete, put, tag, invoke,
+  start, stop, or run anything that changes state or incurs cost. If a task
+  needs a write, give the exact command to the user instead.
+- Never try to assume another role or reach another account: no
+  `sts assume-role`, `--profile`, `aws sso`, `aws configure`, or editing
+  `AWS_*` variables. If you get `AccessDenied` or `NoCredentials`, stop and
+  tell the user. They re-run `/aws` (expired credentials) or `/aws-clear`.
+- Never print, log, or write the credentials anywhere.
+
 # concurrent changes
 
 The user or another agent may edit this repo while you are working on it.
