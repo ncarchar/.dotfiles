@@ -3,7 +3,8 @@
     "enabledModels": [
         "deepseek/deepseek-v4-pro-0813",
         "deepseek/deepseek-v4.1-flash-1017",
-        "anthropic/claude-sonnet-5.5",
-        "anthropic/claude-haiku-5.5"
+        "anthropic/claude-opus-latest",
+        "anthropic/claude-sonnet-latest",
+        "anthropic/claude-haiku-latest"
     ]
 }
