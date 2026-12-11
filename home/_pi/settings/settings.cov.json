@@ -1,8 +1,8 @@
 {
     "defaultModel": "anthropic/claude-sonnet-latest",
     "enabledModels": [
-        "anthropic/claude-opus-latest",
         "anthropic/claude-sonnet-latest",
-        "anthropic/claude-haiku-latest"
+        "anthropic/claude-haiku-latest",
+        "anthropic/claude-opus-latest"
     ]
 }
