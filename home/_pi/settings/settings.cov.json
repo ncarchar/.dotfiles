@@ -1,5 +1,5 @@
 {
-    "defaultModel": "anthropic/claude-sonnet-5.5",
+    "defaultModel": "anthropic/claude-sonnet-latest",
     "enabledModels": [
         "anthropic/claude-opus-latest",
         "anthropic/claude-sonnet-latest",
