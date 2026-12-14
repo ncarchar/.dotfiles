@@ -15,8 +15,16 @@
 
       # Certain tools are only usable from unstable, so pull them from
       # nixpkgs-unstable until fixes backport to 26.05.
+      unstablePkgs =
+        system:
+        import nixpkgs-unstable {
+          inherit system;
+          config.allowUnfree = true;
+        };
+
       unstableOverlay = final: prev: {
         pi-coding-agent = nixpkgs-unstable.legacyPackages.${prev.stdenv.hostPlatform.system}.pi-coding-agent;
+        discord = (unstablePkgs prev.stdenv.hostPlatform.system).discord;
       };
 
       mkPkgs =
