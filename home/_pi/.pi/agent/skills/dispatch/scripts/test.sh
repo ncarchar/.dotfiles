@@ -22,4 +22,13 @@ echo m >m && g add m && g commit -qm moved
 g -C ../r-u1 rebase -q main
 "$here/merge.sh" main u1 >/dev/null
 [[ ! -d ../r-u1 ]] && [[ $(cat src/a) == 1 ]]
+
+# shared-checkout mode
+b=$(git rev-parse HEAD)
+echo 2 >src/a && echo n >src/new
+"$here/verify-shared.sh" "$b" src/ >/dev/null
+echo x >stray
+! "$here/verify-shared.sh" "$b" src/ >/dev/null || { echo "shared breach not caught"; exit 1; }
+rm stray && g commit -qam w
+! "$here/verify-shared.sh" "$b" src/ >/dev/null || { echo "shared commit not caught"; exit 1; }
 echo ok
