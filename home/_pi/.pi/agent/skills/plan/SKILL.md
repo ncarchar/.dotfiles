@@ -31,10 +31,51 @@ gitignored plan directory, write an implementation plan, STOP for approval, then
 
 1. Determine the slug. Use the `<slug>` argument if given; otherwise infer a short
    one from the task (lowercase, hyphens, no spaces, e.g. `add-oauth`).
-2. Create `__<slug>/`.
+2. Create the directory and its reference folder: `mkdir -p __<slug>/ref`.
 3. If `__<slug>/RECON.md` exists (see the `scout` skill), read it first and
    reuse it instead of re-exploring.
-4. Write `__<slug>/PLAN.md` using the template and writing rules below.
+4. If `__<slug>/ref/` holds files, list each in `## Context` with one line on
+   what it is (see Reference files below).
+5. Decide single file or waves (see Waves below).
+6. Write `__<slug>/PLAN.md` using the template and writing rules below.
+
+### Reference files
+
+`__<slug>/ref/` starts empty. It holds files the user provides for agents to
+work from: an example Excel template, a spec PDF, sample data.
+
+- Agents read `ref/` files but never edit, move, or delete them.
+- Agent-made scratch files go in `__<slug>/`, not in `ref/`.
+- Plan items cite `ref/` files by path.
+
+### Waves
+
+Use waves when the work runs in two or more ordered waves, or the plan would
+exceed ~150 lines. Otherwise keep the single `PLAN.md`.
+
+```
+__<slug>/PLAN.md            # master: goal, context, constraints, wave list, summaries, cross-wave gotchas
+__<slug>/ref/               # user-provided reference files, read-only for agents
+__<slug>/waves/wave-01.md   # detail: one section per unit
+```
+
+- Number wave files with two digits (`wave-00.md` for a setup wave).
+- Waves always run in order. Write a wave file while drafting when its detail
+  is already known and does not depend on earlier waves; otherwise write it
+  when the previous wave closes.
+- In the master, each wave is one checkbox with a one-line scope and a link to
+  its wave file, or `detail: not yet written`.
+- Each wave file has one `## Unit <name>` section per unit of work: objective,
+  edit boundary (exact files), commands, and the check that proves it works.
+  Units in one wave touch disjoint files, so they map onto `dispatch` units.
+  Write each unit section so a worker needs nothing else: repeat the context
+  it depends on instead of pointing at the master.
+- Each fact lives in one place: detail only in the wave file, summary only in
+  the master. Promote gotchas that affect later waves to the master's
+  `## Gotchas`.
+- When a wave closes: tick its wave file and add notes, add a 3 to 5 line
+  summary under the wave in the master (what shipped, commit SHAs,
+  deviations, anything later waves need), then tick the master checkbox.
 
 ### PLAN.md template
 
@@ -104,13 +145,18 @@ repo root.
 
 ## Phase 2 — STOP and get approval
 
-After Phase 0 and Phase 1, show the plan (paste `PLAN.md`) and STOP. Do not
-implement anything until the user approves or edits it. This is a hard gate.
+After Phase 0 and Phase 1, show the plan (paste `PLAN.md` and any wave files
+written so far) and STOP. Do not implement anything until the user approves or
+edits it. This is a hard gate.
+
+A wave file written later is new plan content: show it and STOP the same way
+before running that wave.
 
 ## Phase 3 — Implement
 
 After explicit approval, ask whether to implement inline or run `/dispatch <slug>` (worker agents in worktrees). If inline, work through the plan in order. After each item, update
-its checkbox and note lines. Only check in with the user when an issue needs
+its checkbox and note lines. With waves, close each wave as described in
+Waves above. Only check in with the user when an issue needs
 their decision or they explicitly asked to stop at each stage; otherwise keep
 going through the list.
 

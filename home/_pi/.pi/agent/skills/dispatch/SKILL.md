@@ -32,7 +32,11 @@ Never push.
 
 1. Take the work from `__<slug>/PLAN.md` (see the `plan` skill) if an
    argument or an obvious plan exists, otherwise from the conversation.
-2. Split it into units that touch disjoint files. One worktree per unit.
+   If `__<slug>/waves/` exists, take the first unchecked wave; its units come
+   from that wave file. If that wave file is not written yet, write it and get
+   it approved first (Phase 2 gate of the `plan` skill).
+2. If the wave file defines units, use them as-is. Otherwise split the work
+   into units that touch disjoint files. One worktree per unit.
    If units overlap, run them one after another, or ask the user.
 3. For each unit write down: objective, edit boundary (exact files), and the
    one check that proves it works.
@@ -49,6 +53,12 @@ Then call `acp_delegate` with `agent: worker`, `cwd: ../<repo>-<unit>`
 (absolute path), and a self-contained task that states:
 
 - the objective and the edit boundary;
+- with a plan, absolute paths into the main checkout for the wave file and
+  unit section plus any `__<slug>/ref/` files the unit needs (`__<slug>/` is
+  gitignored, so it is absent from the worktree);
+- "your unit section is all you need; `PLAN.md` and other waves are there
+  only as a fallback; do not edit anything under `__<slug>/`, report plan
+  changes instead";
 - the success check;
 - "commit on the current branch with a conventional commit message";
 - "do not merge, push, switch branches, or touch files outside the boundary".
@@ -98,7 +108,10 @@ It runs `git merge --ff-only`, removes the worktree, and deletes the branch.
 - Exit 2 means the base moved (or is not checked out): ask whether to rebase
   the unit in its worktree or merge normally. Do not choose silently.
 - "Merge only": pass `--keep`.
-- If a plan was used, tick its checkboxes and note the commit SHAs.
+- If a plan was used, tick its checkboxes and note the commit SHAs. With
+  waves, close the wave once all its units merge (see Waves in the `plan`
+  skill), then STOP and report. Start the next wave only on a new
+  `/dispatch` or the user's go-ahead.
 
 ## Escalation rules
 
