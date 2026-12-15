@@ -32,7 +32,8 @@
             "~/.config/gh",
             "~/.netrc",
             "~/.git-credentials",
-            "~/.pi/agent/auth.json"
+            "~/.pi/agent/auth.json",
+            "/mnt/c"
         ],
         "allowRead": [
             ".",
@@ -59,7 +60,8 @@
             "~/.config/gh",
             "~/.netrc",
             "~/.git-credentials",
-            ".env"
+            ".env",
+            "/mnt/c"
         ]
     }
 }
