@@ -102,7 +102,7 @@ The user replies per number with a term, optionally followed by a note:
 
 - `implement` or `fix`: do it. Follow the note if there is one.
 - `skip` or `pass`: do not do it, and do not raise it again.
-- `later`: do not do it now. Re-raise it in a second round, as a new list
+- `later` or `wait`: do not do it now. Re-raise it in a second round, as a new list
   starting at 1, after the implemented items are done. Say it is a re-raise.
 
 A number with no clear term, or a hedged one ("maybe"), means ask before acting.
