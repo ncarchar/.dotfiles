@@ -103,7 +103,7 @@ The user replies per number with a term, optionally followed by a note:
 - `implement` or `fix`: do it. Follow the note if there is one.
 - `skip` or `pass`: do not do it, and do not raise it again.
 - `later` or `wait`: do not do it now. Re-raise it in a second round, as a new list
-  starting at 1, after the implemented items are done. Say it is a re-raise.
+  using the original numbering, after the implemented items are done. Say it is a re-raise.
 - `research` or `context`: same as `later`, but the item was unclear. When
   re-raised, give more detail: what it means, where it applies, the trade-off.
 
