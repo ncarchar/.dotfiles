@@ -107,7 +107,8 @@ The user replies per number with a term, optionally followed by a note:
 - `research` or `context`: same as `later`, but the item was unclear. When
   re-raised, give more detail: what it means, where it applies, the trade-off.
 
-A number with no clear term, or a hedged one ("maybe"), means ask before acting.
+A number the user does not mention is an implied `skip`. A number mentioned with
+no clear term, or a hedged one ("maybe"), means ask before acting.
 A note on a `skip` that also asks to bring it back counts as `later`.
 
 # asking questions
