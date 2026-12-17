@@ -104,6 +104,8 @@ The user replies per number with a term, optionally followed by a note:
 - `skip` or `pass`: do not do it, and do not raise it again.
 - `later` or `wait`: do not do it now. Re-raise it in a second round, as a new list
   starting at 1, after the implemented items are done. Say it is a re-raise.
+- `research` or `context`: same as `later`, but the item was unclear. When
+  re-raised, give more detail: what it means, where it applies, the trade-off.
 
 A number with no clear term, or a hedged one ("maybe"), means ask before acting.
 A note on a `skip` that also asks to bring it back counts as `later`.
