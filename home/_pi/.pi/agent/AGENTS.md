@@ -90,6 +90,24 @@ reconstruct the original value.
 - Replies should be succinct and easy to understand.
 - No em dashes, en dashes, or emojis, anywhere.
 
+# numbered proposals
+
+When a reply offers items the user decides on one by one (improvements, fixes,
+review findings, options), use one flat numbered list: 1, 2, 3. Never 1.1, 1.2
+or letters. Headings may group items, but the numbering runs on across them.
+Each item is one or two lines: what, then why. Do not use this for sequential
+steps or plain explanations.
+
+The user replies per number with a term, optionally followed by a note:
+
+- `implement` or `fix`: do it. Follow the note if there is one.
+- `skip` or `pass`: do not do it, and do not raise it again.
+- `later`: do not do it now. Re-raise it in a second round, as a new list
+  starting at 1, after the implemented items are done. Say it is a re-raise.
+
+A number with no clear term, or a hedged one ("maybe"), means ask before acting.
+A note on a `skip` that also asks to bring it back counts as `later`.
+
 # asking questions
 
 - Ask early: if a decision would change what gets built or how, and the user

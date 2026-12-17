@@ -64,3 +64,12 @@ Config that supports this (in `nix/modules/configuration.nix`):
   dGPU by default, so no per-game `%command%` launch options.
 
 On a new GPU: re-check or drop `runpm=0` and `DRI_PRIME=1`, and clear this section.
+
+## Voice extension (removed)
+
+The pi voice extension (`home/_pi/.pi/agent/extensions/voice.ts`,
+`extensions/lib/voice-refs.ts`, `extensions/lib/voice-refs.test.ts`) was deleted
+in commit `44da77bc2ecccacd40df534df7106935ac1b02cb`. Its last refined version
+is at the parent commit `1eb9ce0247f5babeaeddb44603a8fb6c1db238bb`. To
+reimplement it or a variant, read those files from there, e.g.
+`git show 1eb9ce0:home/_pi/.pi/agent/extensions/voice.ts`.
