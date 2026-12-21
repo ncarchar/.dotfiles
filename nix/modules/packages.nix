@@ -55,6 +55,7 @@
     typescript-language-server
     angular-language-server
     jdt-language-server
+    wl-clipboard
   ];
 
   desktop = with pkgs; [
