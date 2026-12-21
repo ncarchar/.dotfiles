@@ -48,6 +48,27 @@ Markdown checkbox keymaps (`<leader>i`/`o`/`O`/`x`) live in
 - Char-device stubs at the repo root (`.bashrc`, `.zshrc`, `.gitconfig`, `.env`,
   `.mcp.json`) are `/dev/null` sandbox mounts, not repo files; ignore them.
 
+## Pulling a package from unstable
+
+The system flake pins nixpkgs to `nixos-26.05`. This section is a reference for
+when a package is only usable from `nixpkgs-unstable` (fix not yet backported).
+The wiring may or may not be present in `nix/flake.nix` at any given time:
+it exists only while some package actually needs unstable, and it is removed
+once nothing does. How to add one:
+
+- Add `inputs.nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable"`
+  (and set its lock entry) if it is not already there.
+- In `nix/flake.nix`, define `unstableOverlay = final: prev: { ... }` mapping
+  the override per package, and apply it via `mkPkgs`'s
+  `overlays = [ unstableOverlay ]`.
+- Plain package: pull from `unstablePkgs <system>` (an
+  `import nixpkgs-unstable` with `allowUnfree = true`), e.g. `discord`.
+- Package that must match a stable attribute path: pull from
+  `nixpkgs-unstable.legacyPackages.<system>`, e.g. `pi-coding-agent`.
+
+To move a package off unstable: drop its line from `unstableOverlay` once the
+fix has backported to 26.05, and remove the whole wiring if nothing else needs it.
+
 ## GPU (Radeon RX 7900 XTX)
 
 Sapphire RX 7900 XTX (Navi 31, PCI `0000:03:00.0`): display output is dead - all

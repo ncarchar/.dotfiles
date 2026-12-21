@@ -23,7 +23,6 @@
   boot.loader.systemd-boot.enable = true;
   boot.loader.systemd-boot.configurationLimit = 5;
   boot.loader.timeout = 0;
-  boot.initrd.systemd.enable = true;
 
   # Keep the dGPU (7900 XTX) out of runtime suspend; its BACO resume hangs.
   boot.kernelParams = [ "amdgpu.runpm=0" ];
