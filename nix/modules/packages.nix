@@ -24,7 +24,6 @@
     just
     parallel
     pi-coding-agent
-    pulseaudio
     ripgrep
     socat
     starship
@@ -36,7 +35,6 @@
     uv
     wget
     whisper-cpp
-    xclip
     zip
     zoxide
   ];
@@ -51,7 +49,6 @@
     (maven.override { jdk_headless = javaPackages.compiler.openjdk25; })
     nodejs
     pnpm
-    postgresql
     python3
     typescript
     typescript-language-server

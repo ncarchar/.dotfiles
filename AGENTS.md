@@ -86,11 +86,12 @@ Config that supports this (in `nix/modules/configuration.nix`):
 
 On a new GPU: re-check or drop `runpm=0` and `DRI_PRIME=1`, and clear this section.
 
-## Voice extension (removed)
+## Voice extension
 
-The pi voice extension (`home/_pi/.pi/agent/extensions/voice.ts`,
-`extensions/lib/voice-refs.ts`, `extensions/lib/voice-refs.test.ts`) was deleted
-in commit `44da77bc2ecccacd40df534df7106935ac1b02cb`. Its last refined version
-is at the parent commit `1eb9ce0247f5babeaeddb44603a8fb6c1db238bb`. To
-reimplement it or a variant, read those files from there, e.g.
+`home/_pi/.pi/agent/extensions/voice.ts` is the pi voice extension. It needs
+`whisper-cpp` (core) and `pulseaudio` (`parecord`, desktop) from
+`nix/modules/packages.nix`; keep both while it exists. An older, more refined
+version with a `lib/voice-refs.ts` helper was deleted in
+`44da77bc2ecccacd40df534df7106935ac1b02cb`; it is at the parent commit
+`1eb9ce0247f5babeaeddb44603a8fb6c1db238bb`, e.g.
 `git show 1eb9ce0:home/_pi/.pi/agent/extensions/voice.ts`.
