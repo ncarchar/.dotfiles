@@ -7,7 +7,7 @@
   "tui.altScreen.top": [],
   "tui.altScreen.bottom": [],
   "tui.editor.undo": [
-    "ctrl+-",
-    "ctrl+_"
-  ]
+    "ctrl+z"
+  ],
+  "app.suspend": []
 }
