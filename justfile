@@ -23,9 +23,6 @@ gc:
 gc-sys:
     sudo nix-collect-garbage -d
 
-list-gen:
-    sudo nix-env -p /nix/var/nix/profiles/system --list-generations
-
 stow:
     # Keep pi's runtime dir real so stow folds the *tracked subdirs*
     # (extensions/, skills/, …) into symlinks instead of folding ~/.pi/agent
