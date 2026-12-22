@@ -24,6 +24,11 @@
     enable = true;
   };
 
+  # WSLg's socket is missing from XDG_RUNTIME_DIR under systemd, which breaks wl-copy.
+  systemd.user.tmpfiles.rules = [
+    "L %t/wayland-0 - - - - /mnt/wslg/runtime-dir/wayland-0"
+  ];
+
   programs.home-manager.enable = true;
   home.shell.enableBashIntegration = true;
 }
