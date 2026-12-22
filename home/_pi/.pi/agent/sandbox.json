@@ -52,7 +52,9 @@
             "~/.local/share",
             "~/.pnpm/",
             "~/code",
-            "~/.gradle/wrapper/dists"
+            "~/.gradle/wrapper/dists",
+            "/run/user/1000/pnpm-store-operation-locks-1000",
+            "/run/user/1000/pnpm-dir-locks-1000"
         ],
         "denyWrite": [
             "~/.ssh",
