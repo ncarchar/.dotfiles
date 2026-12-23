@@ -93,6 +93,12 @@ export default function voice(pi: ExtensionAPI) {
                 ["--file-format=wav", "--format=s16le", "--rate=16000", "--channels=1", WAV],
                 { stdio: "ignore" },
             );
+            // Without a listener, a failed spawn (e.g. ENOENT) crashes pi.
+            recording.on("error", (err) => {
+                recording = null;
+                ctx.ui.setStatus("voice", undefined);
+                ctx.ui.notify(`Voice: ${err.message}`, "error");
+            });
             ctx.ui.setStatus("voice", "recording (/voice or f10 to stop)");
         }
     }

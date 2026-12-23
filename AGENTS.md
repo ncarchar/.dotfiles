@@ -89,7 +89,7 @@ On a new GPU: re-check or drop `runpm=0` and `DRI_PRIME=1`, and clear this secti
 ## Voice extension
 
 `home/_pi/.pi/agent/extensions/voice.ts` is the pi voice extension. It needs
-`whisper-cpp` (core) and `pulseaudio` (`parecord`, desktop) from
+`whisper-cpp` and `pulseaudio` (`parecord`), both in core, from
 `nix/modules/packages.nix`; keep both while it exists. An older, more refined
 version with a `lib/voice-refs.ts` helper was deleted in
 `44da77bc2ecccacd40df534df7106935ac1b02cb`; it is at the parent commit

@@ -24,6 +24,7 @@
     just
     parallel
     pi-coding-agent
+    pulseaudio
     ripgrep
     socat
     starship
@@ -66,7 +67,6 @@
     librewolf
     obsidian
     pavucontrol
-    pulseaudio
     spotify
     vlc
   ];
