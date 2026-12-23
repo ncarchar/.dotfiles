@@ -3,11 +3,12 @@
     "defaultProvider": "openrouter",
     "defaultThinkingLevel": "high",
     "packages": [
-        "npm:pi-web-access",
-        "npm:@juicesharp/rpiv-ask-user-question",
-        "npm:pi-sandbox",
         "git:github.com/DietrichGebert/ponytail",
+        "npm:@gotgenes/pi-anthropic-auth",
+        "npm:@juicesharp/rpiv-ask-user-question",
         "npm:billion-context-pi",
-        "npm:@gotgenes/pi-anthropic-auth"
+        "npm:modern-web-guidance",
+        "npm:pi-sandbox",
+        "npm:pi-web-access"
     ]
 }
