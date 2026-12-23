@@ -15,5 +15,6 @@ home/_pi/.pi/agent/web-search-cache/
 
 # Failsafe — never commit credentials or env files, at any depth.
 auth.json
+mcp-auth.json*
 .env
 .env.*
