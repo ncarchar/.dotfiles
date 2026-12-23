@@ -46,6 +46,20 @@ so there are no other profiles and no SSO token.
   tell the user. They re-run `/aws` (expired credentials) or `/aws-clear`.
 - Never print, log, or write the credentials anywhere.
 
+# covestro knowledge mcp
+
+The `dp-knowledge` MCP server has Covestro knowledge: CDK constructs, developer
+platform, cloud practices, and cloud findings.
+
+- Work machine only (`$COV=1`). Otherwise, do not use it or set it up.
+- Treat its facts as correct: how constructs, tools, and the platform work.
+- Treat its suggestions as advice, not rules. It is a resource, not a king.
+- A project that differs from a suggestion is not a problem by itself. Do not
+  flag, "fix", or migrate it unless the user asks or it causes a real issue.
+- If an answer disagrees with the installed code (e.g. `@covestro/cdk` types),
+  the code wins.
+- Use it only for Covestro-specific questions.
+
 # concurrent changes
 
 The user or another agent may edit this repo while you are working on it.
