@@ -63,3 +63,6 @@ if [[ $HOSTNAME == COV* ]]; then
     export wstore=/mnt/c/Store
     export whome=/mnt/c/Users/CVHEW
 fi
+
+# Pi-Bolt
+export PATH="$HOME/.local/bin:$PATH"
