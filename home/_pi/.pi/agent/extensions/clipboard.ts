@@ -4,7 +4,7 @@
  */
 import { Type } from "@earendil-works/pi-ai";
 import { defineTool, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { execFile } from "node:child_process";
+import { spawn } from "node:child_process";
 
 const CMD = process.env.COV === "1" ? "/mnt/c/WINDOWS/system32/clip.exe" : "wl-copy";
 
@@ -15,8 +15,11 @@ const tool = defineTool({
     parameters: Type.Object({ text: Type.String({ description: "Text to copy" }) }),
     async execute(_id, params) {
         await new Promise<void>((resolve, reject) => {
-            const child = execFile(CMD, (err) => (err ? reject(err) : resolve()));
-            child.stdin?.end(params.text);
+            // wl-copy forks a server that keeps inherited pipes open; ignore them so exit is enough
+            const child = spawn(CMD, { stdio: ["pipe", "ignore", "ignore"] });
+            child.on("error", reject);
+            child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`${CMD} exited with ${code}`))));
+            child.stdin.end(params.text);
         });
         return { content: [{ type: "text", text: "Copied to clipboard." }], details: {} };
     },

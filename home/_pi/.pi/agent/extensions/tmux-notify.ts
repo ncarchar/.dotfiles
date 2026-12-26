@@ -10,19 +10,21 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { execFile } from "node:child_process";
 import { homedir } from "node:os";
 
-const SOUND = `${homedir()}/.local/share/sounds/pi-turn.mp3`;
+const SOUNDS = `${homedir()}/.local/share/sounds`;
+const TURN = `${SOUNDS}/pi-turn.mp3`;
+const ASK = `${SOUNDS}/pi-ask.mp3`;
 
-function ring() {
+function ring(sound: string) {
     process.stdout.write("\x07");
-    execFile("paplay", [SOUND], () => {});
+    execFile("paplay", [sound], () => {});
 }
 
 export default function (pi: ExtensionAPI) {
-    pi.on("agent_settled", ring);
+    pi.on("agent_settled", () => ring(TURN));
     // A pending question blocks the turn, so agent_settled never fires for it.
     pi.on("tool_execution_start", (event) => {
         if (event.toolName === "ask_user_question") {
-            ring();
+            ring(ASK);
         }
     });
 }
