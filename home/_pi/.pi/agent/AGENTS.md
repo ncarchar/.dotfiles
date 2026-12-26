@@ -195,8 +195,18 @@ inherit the parent model by default; pin per-role models in `acp.json` under
 `delegate.agents.<role>.model`.
 
 Every delegation names: objective, repo/cwd/ref, edit boundary, success
-criteria, and expected output. Launch async by default; fetch the result with
-a single `acp_delegate_wait` call, never poll.
+criteria, and expected output.
+
+One launch pattern, so every run shows in the widget and fleet view
+(`ctrl+alt+f`):
+
+- Always async. Never pass `async: false`: sync runs are invisible (no
+  widget, no fleet entry, no activity log) and look like a hang.
+- Launch independent delegates back to back, then do any parent-side work
+  that does not depend on them.
+- When blocked on a result, make one `acp_delegate_wait` per runId with
+  `timeout: 300000` (the max). If it times out, do not wait again; continue
+  other work or end the turn, and the completion notification resumes you.
 
 Workers run a smaller model. Brief them like a junior dev: exact files, the
 literal change or a code sketch, relevant conventions, the command that
@@ -213,8 +223,8 @@ the prompt and cap the dig: "read app code only; if the cause is inside a
 dependency, report it in one sentence plus the single change you would make,
 then stop."
 
-Enforce the stop rule: for read-only diagnosis set
-`toolBudget: { soft: 6, hard: 8, block: "*" }` (no more tool calls after 8;
-the final answer is still allowed) and `control: { activeNoticeAfterTurns: 12 }`
-so an active spin surfaces instead of running silently. Do not hard-cap a
-mutation worker; give it a narrow task, a timeout, and a checkpoint instead.
+Enforce the stop rule in the task text: for read-only diagnosis, write "stop
+after ~8 tool calls and report what you found". Set `timeoutMinutes` on
+every run (about 10 for diagnosis, more for a mutation worker); it is the only
+hard cap `acp_delegate` has. Do not starve a mutation worker; give it a narrow
+task, a timeout, and a checkpoint instead.
