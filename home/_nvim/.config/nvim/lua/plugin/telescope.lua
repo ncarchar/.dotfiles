@@ -45,15 +45,10 @@ return {
                         hidden = true,
                     },
                     live_grep = {
-                        file_ignore_patterns = {
-                            "node_modules",
-                            ".git",
-                            ".angular",
-                            "dist",
-                            "target",
-                        },
+                        -- No file_ignore_patterns: they are Lua patterns (".git" hid digit.ts);
+                        -- ripgrep already skips gitignored dirs.
                         additional_args = function(_)
-                            return { "--hidden" }
+                            return { "--hidden", "--glob", "!.git/*" }
                         end,
                     },
                 },

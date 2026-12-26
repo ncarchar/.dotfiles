@@ -35,7 +35,8 @@ function readCache(profile: string): Cached | undefined {
     }
 }
 
-const aws = (...args: string[]) => execFileSync("aws", args, { encoding: "utf8" });
+const aws = (...args: string[]) =>
+    execFileSync("aws", args, { encoding: "utf8", timeout: 30000, stdio: ["ignore", "pipe", "pipe"] });
 
 // Input on top, SelectList below; the list is rebuilt per keystroke because
 // SelectList.setFilter only does prefix matching.
@@ -118,6 +119,9 @@ export default function (pi: ExtensionAPI) {
             ctx.ui.setStatus("aws", `${profile} (${c.account})`);
             ctx.ui.notify(`Agent AWS: ${profile}, expires ${c.expiration || "unknown"}`, "info");
         } catch (e) {
+            for (const v of VARS) {
+                delete process.env[v];
+            }
             ctx.ui.setStatus("aws", undefined);
             ctx.ui.notify(`export-credentials failed (try: aws sso login --profile ${profile}): ${e}`, "error");
         }
@@ -126,7 +130,13 @@ export default function (pi: ExtensionAPI) {
     pi.registerCommand("aws", {
         description: "Pick the AWS profile the agent's bash commands use",
         handler: async (_args, ctx) => {
-            const profiles = aws("configure", "list-profiles").trim().split("\n").filter(Boolean);
+            let profiles: string[];
+            try {
+                profiles = aws("configure", "list-profiles").trim().split("\n").filter(Boolean);
+            } catch (e) {
+                ctx.ui.notify(`aws configure list-profiles failed: ${e}`, "error");
+                return;
+            }
             const choice = await fuzzyPick(ctx, "AWS profile for the agent", [NONE, ...profiles]);
             if (!choice) {
                 return;

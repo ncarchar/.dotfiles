@@ -24,6 +24,7 @@
     just
     parallel
     pi-coding-agent
+    pulseaudio
     ripgrep
     socat
     starship
@@ -58,7 +59,6 @@
   ];
 
   cov = with pkgs; [
-    pulseaudio
     wl-clipboard
   ];
 

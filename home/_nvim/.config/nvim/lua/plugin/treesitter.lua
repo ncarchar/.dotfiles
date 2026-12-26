@@ -58,19 +58,28 @@ return {
             })
 
             vim.api.nvim_create_autocmd("FileType", {
-                group = config_augroup,
                 callback = function(args)
+                    if vim.api.nvim_buf_line_count(args.buf) > 50000 then
+                        return
+                    end
                     local treesitter = require("nvim-treesitter")
                     local lang = vim.treesitter.language.get_lang(args.match)
-                    if vim.list_contains(treesitter.get_available(), lang) then
-                        if
-                            not vim.list_contains(treesitter.get_installed(), lang)
-                            and not vim.list_contains(pre_installed, lang)
-                        then
-                            treesitter.install(lang):wait()
-                        end
-                        vim.treesitter.start(args.buf)
+                    if not vim.list_contains(treesitter.get_available(), lang) then
+                        return
                     end
+                    if vim.list_contains(treesitter.get_installed(), lang) then
+                        vim.treesitter.start(args.buf, lang)
+                        return
+                    end
+                    if vim.list_contains(pre_installed, lang) then
+                        return -- already being installed at startup
+                    end
+                    -- Install in the background; blocking here freezes the UI.
+                    treesitter.install(lang):await(vim.schedule_wrap(function(err)
+                        if not err and vim.api.nvim_buf_is_valid(args.buf) then
+                            pcall(vim.treesitter.start, args.buf, lang)
+                        end
+                    end))
                 end,
                 desc = "Enable nvim-treesitter and install parser if not installed",
             })

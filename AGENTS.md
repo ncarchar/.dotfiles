@@ -70,7 +70,8 @@ docker, the ssh agent.
 
 ## Pulling a package from unstable
 
-The system flake pins nixpkgs to `nixos-26.05`. This section is a reference for
+The system flake pins nixpkgs to a stable `nixos-YY.MM` release (see
+`nix/flake.nix`). This section is a reference for
 when a package is only usable from `nixpkgs-unstable` (fix not yet backported).
 The wiring may or may not be present in `nix/flake.nix` at any given time:
 it exists only while some package actually needs unstable, and it is removed
@@ -87,7 +88,7 @@ once nothing does. How to add one:
   `nixpkgs-unstable.legacyPackages.<system>`, e.g. `pi-coding-agent`.
 
 To move a package off unstable: drop its line from `unstableOverlay` once the
-fix has backported to 26.05, and remove the whole wiring if nothing else needs it.
+fix has backported to the pinned release, and remove the whole wiring if nothing else needs it.
 
 ## GPU (Radeon RX 7900 XTX)
 

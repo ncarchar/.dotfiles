@@ -82,22 +82,15 @@ vim.api.nvim_create_user_command("WA", "wa", {})
 vim.api.nvim_create_user_command("Wa", "wa", {})
 vim.api.nvim_create_user_command("Q", "q", {})
 
-vim.keymap.set(
-    "n",
-    "<leader>td",
-    ":edit ~/.todo/TODO.md<CR>",
-    { desc = "Edit TODO.md", noremap = true, silent = true }
-)
-
 -- Make executable
 vim.api.nvim_create_autocmd("FileType", {
     pattern = { "sh", "zsh" },
-    callback = function()
+    callback = function(args)
         vim.keymap.set(
             "n",
             "<leader>x",
             "<cmd>!chmod +x %<CR>",
-            { desc = "Make executable", noremap = true, silent = true }
+            { buffer = args.buf, desc = "Make executable", noremap = true, silent = true }
         )
     end,
 })

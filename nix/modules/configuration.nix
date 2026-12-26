@@ -57,19 +57,14 @@
     home = "/home/ncarchar";
     extraGroups = [
       "dialout"
-      "disk"
       "docker"
-      "fuse"
-      "libvirtd"
       "networkmanager"
-      "vboxusers"
       "wheel"
     ];
   };
 
   # gnome keyring
   services.gnome.gnome-keyring.enable = true;
-  security.pam.services.gdm.enableGnomeKeyring = true;
 
   # xdg portals (file chooser / save-as for browsers on wlroots)
   xdg.portal = {

@@ -38,44 +38,11 @@ vim.o.foldminlines = 12
 
 -- Clipboard
 vim.o.clipboard = "unnamedplus"
--- Required to properly use system clipboard using WSL
-if vim.fn.has("win32") == 0 and os.getenv("WSL_DISTRO_NAME") then
-    local clip = "/mnt/c/Windows/System32/clip.exe"
-    local powershell = "/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"
-
-    vim.g.clipboard = {
-        name = "windows-clipboard",
-        copy = {
-            ["+"] = {
-                "sh",
-                "-c",
-                "tr -d '\\r' | iconv -f UTF-8 -t UTF-16LE | " .. clip,
-            },
-            ["*"] = {
-                "sh",
-                "-c",
-                "tr -d '\\r' | iconv -f UTF-8 -t UTF-16LE | " .. clip,
-            },
-        },
-        paste = {
-            ["+"] = {
-                "sh",
-                "-c",
-                powershell
-                    .. " -NoProfile -Command '[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new(); "
-                    .. "Get-Clipboard -Raw' | tr -d '\\r'",
-            },
-            ["*"] = {
-                "sh",
-                "-c",
-                powershell
-                    .. " -NoProfile -Command '[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new(); "
-                    .. "Get-Clipboard -Raw' | tr -d '\\r'",
-            },
-        },
-        cache_enabled = 0,
-    }
-end
+-- WSL: no custom g:clipboard on purpose. nix/modules/home.nix installs
+-- wl-clipboard and links WSLg's wayland-0 socket into XDG_RUNTIME_DIR, so the
+-- built-in provider uses wl-copy/wl-paste. The old clip.exe/powershell.exe
+-- provider started PowerShell on every paste, which made `p` lag. If the WSL
+-- clipboard breaks, check `:checkhealth provider` and that tmpfiles rule first.
 
 -- Key Mappings
 vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<CR>")

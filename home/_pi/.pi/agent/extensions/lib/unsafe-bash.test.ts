@@ -10,13 +10,44 @@ const assert = (cond: boolean, msg: string) => {
 
 assert(UNSAFE_PATTERNS.length === 9, `expected 9 patterns, got ${UNSAFE_PATTERNS.length}`);
 
-for (const pattern of UNSAFE_PATTERNS) {
-    assert(isUnsafe(`prefix ${pattern} suffix`) === pattern, `expected \`${pattern}\` to be flagged`);
-    assert(isUnsafe(pattern) === pattern, `expected bare \`${pattern}\` to be flagged`);
+const flagged: [string, string][] = [
+    ["sudo ls", "sudo"],
+    ["chmod 777 x", "chmod 777"],
+    ["chmod -R 777 x", "chmod 777"],
+    ["docker system prune -a", "docker system prune"],
+    ["git reset --hard", "git reset --hard"],
+    ["git  reset --hard HEAD~1", "git reset --hard"],
+    ["git -C . reset --hard", "git reset --hard"],
+    ["git push --force", "git push --force"],
+    ["git push -f", "git push --force"],
+    ["git push origin +main", "git push --force"],
+    ["git -C /x push origin main --force", "git push --force"],
+    ["rm -rf ~/code", "rm -rf"],
+    ["rm -fr x", "rm -rf"],
+    ["ls && shutdown now", "shutdown"],
+    ["reboot", "reboot"],
+    ["tmux kill-server", "tmux kill-server"],
+];
+for (const [command, name] of flagged) {
+    assert(isUnsafe(command) === name, `expected \`${command}\` to be flagged as ${name}, got ${isUnsafe(command)}`);
 }
 
-for (const safe of ["ls -la", "echo x > f", "git status", "npm install left-pad", "rg release"]) {
-    assert(isUnsafe(safe) === undefined, `expected \`${safe}\` not to be flagged`);
+const safe = [
+    "ls -la",
+    "echo x > f",
+    "git status",
+    "npm install left-pad",
+    "rg release",
+    'git commit -m "fix reboot"',
+    "rg session_shutdown",
+    "git push origin main",
+    "git push --follow-tags",
+    "rm -r dir",
+    "rm -f file",
+    "chmod 755 x",
+];
+for (const command of safe) {
+    assert(isUnsafe(command) === undefined, `expected \`${command}\` not to be flagged`);
 }
 
-console.log("PASS: 9 patterns flagged; ls -la, echo x > f, git status, npm install, rg release not flagged");
+console.log(`PASS: ${flagged.length} flagged, ${safe.length} not flagged`);

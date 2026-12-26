@@ -1,5 +1,5 @@
 import { spawn, execFile, type ChildProcess } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { promisify } from "node:util";
 
@@ -88,6 +88,7 @@ export default function voice(pi: ExtensionAPI) {
         if (recording) {
             await stop(ctx);
         } else {
+            rmSync(WAV, { force: true });
             recording = spawn(
                 "parecord",
                 ["--file-format=wav", "--format=s16le", "--rate=16000", "--channels=1", WAV],

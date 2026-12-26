@@ -43,7 +43,7 @@ if [ -n "$selected" ]; then
 
     if [ -n "$matching_repo" ]; then
         echo "cd to $matching_repo" >&2
-        cd "$matching_repo" || exit
+        cd "$matching_repo" || return
     else
         clone_dir="$CODE_DIR/$repo_name"
         echo "No matching local repository found." >&2
@@ -52,7 +52,7 @@ if [ -n "$selected" ]; then
         if [ "$answer" = "y" ]; then
             mkdir -p "$(dirname "$clone_dir")"
             git clone "$ssh_url" "$clone_dir"
-            cd "$clone_dir" || exit
+            cd "$clone_dir" || return
         fi
     fi
 fi

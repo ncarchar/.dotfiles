@@ -5,21 +5,29 @@
  * Plain module (no default export) so pi does not auto-load it as an extension.
  */
 
-export const UNSAFE_PATTERNS = [
-    "sudo",
-    "chmod 777",
-    "docker system prune",
-    "git reset --hard",
-    "git push --force",
-    "git push -f",
-    "shutdown",
-    "reboot",
-    "tmux kill-server",
+// git, then any global options such as `-C path` or `-c k=v`, then the subcommand.
+const GIT = String.raw`\bgit\b(?:\s+-\S+(?:\s+\S+)?)*?\s+`;
+// Start of a command, so `git commit -m "fix reboot"` is not flagged.
+const CMD = String.raw`(?:^|[;&|(\`])\s*(?:\S*/)?`;
+
+export const UNSAFE_PATTERNS: { name: string; re: RegExp }[] = [
+    { name: "sudo", re: /\bsudo\b/ },
+    { name: "chmod 777", re: /\bchmod\s+(?:-\S+\s+)*0?777\b/ },
+    { name: "docker system prune", re: /\bdocker\s+system\s+prune\b/ },
+    { name: "git reset --hard", re: new RegExp(GIT + String.raw`reset\s+(?:\S+\s+)*?--hard\b`) },
+    {
+        name: "git push --force",
+        re: new RegExp(GIT + String.raw`push\s+(?:\S+\s+)*?(?:--force\b|-\w*f\w*(?=\s|$)|\+\S)`),
+    },
+    { name: "rm -rf", re: /\brm\s+(?:\S+\s+)*?-\w*(?:[rR]\w*f|f\w*[rR])/ },
+    { name: "shutdown", re: new RegExp(CMD + String.raw`shutdown\b`) },
+    { name: "reboot", re: new RegExp(CMD + String.raw`reboot\b`) },
+    { name: "tmux kill-server", re: /\btmux\s+kill-server\b/ },
 ];
 
-/** The matching pattern, or undefined when the command is safe to run.
- *  shortcut: substring match, so `git commit -m "fix shutdown"` also prompts;
- *  upgrade to a word-boundary regex if that annoys. */
+/** The matching pattern's name, or undefined when the command is safe to run.
+ *  shortcut: regex on the raw string, so a quoted `echo "git reset --hard"` still prompts;
+ *  upgrade to real shell parsing if that annoys. */
 export function isUnsafe(command: string): string | undefined {
-    return UNSAFE_PATTERNS.find((pattern) => command.includes(pattern));
+    return UNSAFE_PATTERNS.find(({ re }) => re.test(command))?.name;
 }

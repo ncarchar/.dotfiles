@@ -10,7 +10,7 @@ return {
         },
         on_attach = function(bufnr)
             vim.keymap.set("n", "<leader>gp", function()
-                require("gitsigns").nav_hunk("next")
+                require("gitsigns").nav_hunk("prev")
             end, { buffer = bufnr, desc = "[G]o to [P]revious Hunk" })
             vim.keymap.set("n", "<leader>gn", function()
                 require("gitsigns").nav_hunk("next")

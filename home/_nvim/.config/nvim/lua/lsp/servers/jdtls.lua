@@ -19,12 +19,8 @@ local WORKSPACE_ROOT = vim.fn.stdpath("data") .. "/jdtls-workspace/"
 ensure_dir(WORKSPACE_ROOT)
 
 function M.setup()
+    -- Root and workspace are resolved per client start, not once at nvim startup.
     local root_markers = { "mvnw", "gradlew", "pom.xml", "settings.gradle", "build.gradle.kts" }
-    local root_dir = require("jdtls.setup").find_root(root_markers)
-    local single_file = root_dir == nil or root_dir == ""
-    if single_file then
-        root_dir = vim.fn.expand("%:p:h")
-    end
 
     local home = vim.env.HOME or vim.fn.expand("$HOME")
     local mason_path = home .. "/.local/share/nvim/mason"
@@ -39,13 +35,6 @@ function M.setup()
         return
     end
 
-    local project_name = vim.fn.fnamemodify(root_dir, ":t")
-        .. "-"
-        .. string.sub(vim.fn.sha256(root_dir), 1, 8)
-    local workspace_dir = WORKSPACE_ROOT .. project_name
-
-    ensure_dir(workspace_dir)
-
     local settings = {
         java = {
             eclipse = { downloadSources = true },
@@ -58,7 +47,7 @@ function M.setup()
                 offline = { enabled = false },
             },
             import = {
-                gradle = { enabled = not single_file },
+                gradle = { enabled = true }, -- off in single-file mode, see before_init
                 maven = { enabled = false },
             },
             implementationsCodeLens = { enabled = true },
@@ -75,7 +64,7 @@ function M.setup()
         },
     }
 
-    local cmd = {
+    local java_cmd = {
         "java",
         "-Declipse.application=org.eclipse.jdt.ls.core.id1",
         "-Dosgi.bundles.defaultStartLevel=4",
@@ -99,14 +88,27 @@ function M.setup()
         "-configuration",
         path_to_config,
         "-data",
-        workspace_dir,
     }
+
+    local function cmd(dispatchers, config)
+        local root_dir = config.root_dir or vim.fn.expand("%:p:h")
+        local workspace_dir = WORKSPACE_ROOT
+            .. vim.fn.fnamemodify(root_dir, ":t")
+            .. "-"
+            .. string.sub(vim.fn.sha256(root_dir), 1, 8)
+        ensure_dir(workspace_dir)
+        local full_cmd = vim.list_extend(vim.deepcopy(java_cmd), { workspace_dir })
+        return vim.lsp.rpc.start(full_cmd, dispatchers, { cwd = config.cmd_cwd, env = config.cmd_env })
+    end
 
     return {
         filetypes = { "java" },
         cmd = cmd,
-        root_dir = root_dir,
+        root_markers = root_markers,
         settings = settings,
+        before_init = function(_, config)
+            config.settings.java.import.gradle.enabled = config.root_dir ~= nil
+        end,
         on_attach = function(client, bufnr)
             client.server_capabilities.semanticTokensProvider = nil
             local nmap = require("utils").NMAP

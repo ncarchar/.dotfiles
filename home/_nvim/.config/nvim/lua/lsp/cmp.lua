@@ -6,13 +6,6 @@ return { -- Autocompletion
         "hrsh7th/cmp-nvim-lsp",
         "hrsh7th/cmp-path",
     },
-    opts = function(_, opts)
-        opts.sources = opts.sources or {}
-        table.insert(opts.sources, {
-            name = "lazydev",
-            group_index = 0,
-        })
-    end,
     config = function()
         local cmp = require("cmp")
         local lspkind = require("lspkind")
@@ -43,6 +36,7 @@ return { -- Autocompletion
                 end, { "i", "s" }),
             }),
             sources = {
+                { name = "lazydev", group_index = 0 },
                 { name = "nvim_lsp" },
                 { name = "path" },
             },
