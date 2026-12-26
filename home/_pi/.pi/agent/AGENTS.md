@@ -31,6 +31,28 @@ A name that does not exist yet becomes a mount point: a char device (`c`),
 These hold no data and are not repo files, secrets, or leaked host dotfiles.
 Do not read, edit, or commit them, and do not flag them as leaks. Ignore them.
 
+# sandbox: no unix sockets
+
+`sandbox.json` sets `allowAllUnixSockets: false`, so bash cannot create a unix
+socket. Anything that talks to a local daemon fails with "Operation not
+permitted" or "cannot create Unix domain socket". Some tools crash instead,
+e.g. `bluetoothctl`. Blocked: tmux, sway, systemd/D-Bus (user and system),
+docker, the ssh agent, the nix daemon (`nix eval`/`build`/`flake check`),
+`wl-copy`, and likely WSL interop (`clip.exe`). Serial and USB devices
+(`/dev/ttyACM*`, `/dev/bus`) are not in the sandbox's `/dev` at all. TCP is
+not affected: HTTP(S) goes through the proxy and `allowedDomains`.
+
+This is intended. Do not work around it, and do not ask to flip it globally.
+When a task needs one of these:
+
+- Give the user the command to run, or suggest `!i <cmd>`: the
+  interactive-shell extension runs `!i` commands on the host, outside the sandbox.
+- If a project needs sockets all the time (e.g. BLE over D-Bus), suggest a
+  project `.pi/sandbox.json` with `"network": { "allowAllUnixSockets": true }`.
+  The global `denyRead` list still blocks tmux, the user bus, docker and the
+  ssh agent.
+- Devices have no sandbox option; the user runs flash and monitor commands.
+
 # aws
 
 The user picks a profile with `/aws` in the footer; the sandbox gives you only

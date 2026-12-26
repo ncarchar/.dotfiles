@@ -48,6 +48,26 @@ Markdown checkbox keymaps (`<leader>i`/`o`/`O`/`x`) live in
 - Char-device stubs at the repo root (`.bashrc`, `.zshrc`, `.gitconfig`, `.env`,
   `.mcp.json`) are `/dev/null` sandbox mounts, not repo files; ignore them.
 
+## Sandbox sockets
+
+`home/_pi/.pi/agent/sandbox.json` has `allowAllUnixSockets: false`. On Linux
+this is all or nothing: seccomp blocks `socket(AF_UNIX)`, and per-path
+`allowUnixSockets` works on macOS only. With it on, sandboxed bash could run
+commands on the host: `tmux run-shell`, `systemd-run --user`, `swaymsg exec`,
+docker, the ssh agent.
+
+- It was turned on in `137211d` for a herdr socket extension that no longer
+  exists. Extensions run in the pi process, outside the sandbox, so no
+  extension needs it, the tmux ones included.
+- `denyRead` also lists `/tmp/tmux-1000`, `/run/user/1000/{bus,systemd,gcr}`
+  and `/run/docker.sock`, as a backup for projects that turn sockets back on.
+  Tested: each one fails to connect. The per-PID sockets (`sway-ipc.*`,
+  `Alacritty-*.sock`, `nvim.*`) stay open, because Linux `denyRead` has no globs.
+- Cost: the agent cannot use the nix daemon or `wl-copy`; the user runs
+  `just main`/`just cov`. Per-project override: `.pi/sandbox.json`.
+- Untested on the work host (WSL interop sockets). If something needed breaks
+  there, add an override in that repo instead of flipping it globally.
+
 ## Pulling a package from unstable
 
 The system flake pins nixpkgs to `nixos-26.05`. This section is a reference for

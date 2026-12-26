@@ -4,7 +4,7 @@
     "permissionPromptTimeoutSeconds": 180,
     "network": {
         "allowLocalBinding": false,
-        "allowAllUnixSockets": true,
+        "allowAllUnixSockets": false,
         "allowUnauthenticatedSocksProxy": false,
         "allowedDomains": [
             "localhost",
@@ -34,7 +34,12 @@
             "~/.netrc",
             "~/.git-credentials",
             "~/.pi/agent/auth.json",
-            "/mnt/c"
+            "/mnt/c",
+            "/tmp/tmux-1000",
+            "/run/user/1000/bus",
+            "/run/user/1000/systemd",
+            "/run/user/1000/gcr",
+            "/run/docker.sock"
         ],
         "allowRead": [
             ".",
