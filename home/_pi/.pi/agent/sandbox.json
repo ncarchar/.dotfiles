@@ -48,8 +48,7 @@
             "~/.local/share",
             "~/.pnpm/",
             "~/.pi/agent",
-            "/nix/store",
-            "/mnt/c/WINDOWS/system32/clip.exe"
+            "/nix/store"
         ],
         "allowWrite": [
             ".",

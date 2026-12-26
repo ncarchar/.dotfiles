@@ -63,10 +63,12 @@ docker, the ssh agent.
   and `/run/docker.sock`, as a backup for projects that turn sockets back on.
   Tested: each one fails to connect. The per-PID sockets (`sway-ipc.*`,
   `Alacritty-*.sock`, `nvim.*`) stay open, because Linux `denyRead` has no globs.
-- Cost: the agent cannot use the nix daemon or `wl-copy`; the user runs
-  `just main`/`just cov`. Per-project override: `.pi/sandbox.json`.
-- Untested on the work host (WSL interop sockets). If something needed breaks
-  there, add an override in that repo instead of flipping it globally.
+- Cost: the agent cannot use the nix daemon, `wl-copy` or WSL interop
+  (`clip.exe`); the user runs `just main`/`just cov`. Clipboard copy goes
+  through the `copy_to_clipboard` tool (`extensions/clipboard.ts`, host process).
+  Per-project override: `.pi/sandbox.json`.
+- If something needed breaks on the work host, add an override in that repo
+  instead of flipping it globally.
 
 ## Pulling a package from unstable
 

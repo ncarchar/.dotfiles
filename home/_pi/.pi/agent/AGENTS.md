@@ -38,7 +38,8 @@ socket. Anything that talks to a local daemon fails with "Operation not
 permitted" or "cannot create Unix domain socket". Some tools crash instead,
 e.g. `bluetoothctl`. Blocked: tmux, sway, systemd/D-Bus (user and system),
 docker, the ssh agent, the nix daemon (`nix eval`/`build`/`flake check`),
-`wl-copy`, and likely WSL interop (`clip.exe`). Serial and USB devices
+`wl-copy`, and WSL interop (`clip.exe`, any `*.exe`). For the clipboard, use
+the `copy_to_clipboard` tool: it runs on the host, outside the sandbox. Serial and USB devices
 (`/dev/ttyACM*`, `/dev/bus`) are not in the sandbox's `/dev` at all. TCP is
 not affected: HTTP(S) goes through the proxy and `allowedDomains`.
 

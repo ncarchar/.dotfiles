@@ -33,17 +33,8 @@ If there is no text to edit, ask the user for it.
 
 After editing, do exactly two things:
 
-1. Copy the edited text to the clipboard by piping it into the bundled script
-   with a quoted heredoc so the text is passed verbatim:
-
-   ```bash
-   scripts/copy.sh <<'EOF'
-   <edited text>
-   EOF
-   ```
-
-   `scripts/copy.sh` resolves the clipboard for this host (Windows clipboard
-   on `COV=1`, `wl-copy` otherwise).
+1. Copy the edited text to the clipboard with the `copy_to_clipboard` tool,
+   passing the text verbatim.
 2. Confirm the copy succeeded with one short plain line, for example "Copied
    to clipboard."
 3. Give a couple of high-level bullets summarizing the main changes you made.
