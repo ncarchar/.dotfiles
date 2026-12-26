@@ -37,7 +37,7 @@
   i18n.defaultLocale = "en_US.UTF-8";
 
   # packages
-  environment.systemPackages = packages.core ++ packages.dev ++ packages.desktop;
+  environment.systemPackages = packages.core ++ packages.dev ++ packages.main;
 
   environment.sessionVariables = {
     NIXOS_OZONE_WL = "1";

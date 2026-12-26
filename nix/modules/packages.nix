@@ -24,7 +24,6 @@
     just
     parallel
     pi-coding-agent
-    pulseaudio
     ripgrep
     socat
     starship
@@ -56,10 +55,14 @@
     typescript-language-server
     angular-language-server
     jdt-language-server
+  ];
+
+  cov = with pkgs; [
+    pulseaudio
     wl-clipboard
   ];
 
-  desktop = with pkgs; [
+  main = with pkgs; [
     alacritty
     # bambu-studio
     chromium

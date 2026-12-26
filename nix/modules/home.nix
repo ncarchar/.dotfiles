@@ -8,7 +8,7 @@
 
   home.stateVersion = stateVersion;
 
-  home.packages = packages.core ++ packages.dev;
+  home.packages = packages.core ++ packages.dev ++ packages.cov;
 
   programs.neovim = {
     enable = true;
