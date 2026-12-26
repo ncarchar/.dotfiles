@@ -102,9 +102,14 @@ count. (`read` never triggers an approval prompt; `sed -i` mutates in place.)
 
 # tools
 
-Use `rg`, not `grep`, for searching. Available on both machines:
+Search code with `ffgrep` and find files with `fffind` (opensec-pi-fff).
+They return about 50 ranked matches per page; pass the cursor for more.
+Use `rg` (never `grep`) in bash only when you need every match, counts or
+pipes, or when the fff tools are not loaded (Pi on Node, `/fff-health` fails).
 
-`git gh rg find jq make just cmake node pnpm tsc python3 cargo clang mvn curl wget parallel tmux awscli2 direnv unzip zip`
+Available on both machines:
+
+`git gh rg fd find jq make just cmake node pnpm tsc python3 cargo clang mvn curl wget parallel tmux awscli2 direnv unzip zip`
 
 # redaction
 

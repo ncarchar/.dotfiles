@@ -48,6 +48,14 @@ Markdown checkbox keymaps (`<leader>i`/`o`/`O`/`x`) live in
 - Char-device stubs at the repo root (`.bashrc`, `.zshrc`, `.gitconfig`, `.env`,
   `.mcp.json`) are `/dev/null` sandbox mounts, not repo files; ignore them.
 
+## pi-bolt packages
+
+Bun-only packages (e.g. `opensec-pi-*`) go under `piBolt.packages`, not
+`packages`: Pi on Node cannot load them. `pi-bolt install` writes them to the
+live settings.json; copy them into `settings.base.json` (or a host layer) so a
+rebuild on a fresh machine keeps them. Never install both `opensec-pi-fff` and
+`@ff-labs/pi-fff`: they register the same tools.
+
 ## Sandbox sockets
 
 `home/_pi/.pi/agent/sandbox.json` has `allowAllUnixSockets: false`. On Linux

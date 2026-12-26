@@ -10,5 +10,12 @@
         "npm:modern-web-guidance",
         "npm:pi-sandbox",
         "npm:pi-web-access"
-    ]
+    ],
+    "piBolt": {
+        "packages": [
+            "npm:opensec-pi-fff",
+            "npm:opensec-pi-todo@2.13.2"
+        ],
+        "packagesOverlay": true
+    }
 }

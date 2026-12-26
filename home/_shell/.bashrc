@@ -49,6 +49,9 @@ export _ZO_ECHO=1
 eval "$(zoxide init bash --no-cmd)"
 alias z="__zoxide_z"
 
+# pi-bolt is installed by hand in ~/.pi-bolt, not via nix
+alias pi="pi-bolt"
+
 todo() { mkdir -p "$HOME/todo" && touch "$HOME/todo/todo.md"; nvim "$HOME/todo/todo.md"; }
 
 # atuin history
