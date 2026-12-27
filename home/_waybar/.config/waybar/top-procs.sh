@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
 # Waybar custom module: bar text plus a tooltip listing the top processes,
-# grouped by command name. Usage: top-procs.sh cpu|mem
+# grouped by executable name (first word of the command line, basename). Usage: top-procs.sh cpu|mem
 set -eu
 
 case "${1:-}" in
 cpu)
     # Second top sample = live usage; the first is an average since process start.
-    rows=$(top -bn2 -d1 -w512 -o %CPU | awk -v n="$(nproc)" '
+    rows=$(top -bcn2 -d1 -w512 -o %CPU | awk -v n="$(nproc)" '
+        function nm(s) {
+            if (s ~ /^\[/) { gsub(/[][]/, "", s); return s }
+            sub(/:$/, "", s); sub(/^-/, "", s); sub(/.*\//, "", s)
+            return s
+        }
         /^top -/ { delete sum; delete cnt; idle = 100; body = 0 }
         /^%Cpu/ { for (i = 2; i <= NF; i++) if ($i ~ /^id,?$/) idle = $(i - 1) }
         /^ *PID / { body = 1; next }
         body && NF >= 12 {
-            name = $12; for (i = 13; i <= NF; i++) name = name " " $i
+            name = nm($12)
             sum[name] += $9 / n; cnt[name]++
         }
         END {
@@ -24,8 +29,14 @@ cpu)
 mem)
     rows=$(
         awk '/^MemTotal/ { t = $2 } /^MemAvailable/ { a = $2 } END { printf "TOTAL %.0f\n", (t - a) * 100 / t }' /proc/meminfo
-        ps -eo rss=,comm= | awk '{
-            name = $2; for (i = 3; i <= NF; i++) name = name " " $i
+        ps -eo rss=,args= | awk '
+        function nm(s) {
+            if (s ~ /^\[/) { gsub(/[][]/, "", s); return s }
+            sub(/:$/, "", s); sub(/^-/, "", s); sub(/.*\//, "", s)
+            return s
+        }
+        {
+            name = nm($2)
             sum[name] += $1 / 1024; cnt[name]++
         } END { for (k in sum) printf "%.0f %d %s\n", sum[k], cnt[k], k }'
     )
@@ -41,7 +52,7 @@ esac
 total=$(awk '/^TOTAL/ { print $2 }' <<<"$rows")
 list=$(grep -v '^TOTAL' <<<"$rows" | sort -rn | head -10 |
     awk '{
-        name = $3; for (i = 4; i <= NF; i++) name = name " " $i
+        name = $3
         if (length(name) > 20) name = substr(name, 1, 19) "~"
         printf "%-20s %3s %7s\n", name, ($2 > 1 ? $2 : ""), $1
     }')

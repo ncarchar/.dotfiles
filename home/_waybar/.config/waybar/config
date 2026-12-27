@@ -5,7 +5,7 @@
     "spacing": 4,
     "modules-left": ["sway/workspaces", "sway/mode"],
     "modules-center": [],
-    "modules-right": ["custom/cpu", "custom/memory", "disk", "pulseaudio", "clock", "tray"],
+    "modules-right": ["custom/cpu", "custom/memory", "custom/disk", "pulseaudio", "clock", "tray"],
     "sway/workspaces": {
         "disable-scroll": true,
         "all-outputs": true
@@ -20,11 +20,10 @@
         "return-type": "json",
         "interval": 2
     },
-    "disk": {
-        "interval": 60,
-        "format": "DSK {free}",
-        "tooltip-format": "{used} / {total} ({percentage_used}%)",
-        "path": "/"
+    "custom/disk": {
+        "exec": "~/.config/waybar/disk-table.sh",
+        "return-type": "json",
+        "interval": 60
     },
     "pulseaudio": {
         "format": "VOL: {volume}%",
