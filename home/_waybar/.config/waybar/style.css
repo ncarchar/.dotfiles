@@ -29,8 +29,8 @@ window#waybar {
     color: #282c34;
 }
 
-#cpu,
-#memory,
+#custom-cpu,
+#custom-memory,
 #disk,
 #pulseaudio,
 #clock,

@@ -5,22 +5,25 @@
     "spacing": 4,
     "modules-left": ["sway/workspaces", "sway/mode"],
     "modules-center": [],
-    "modules-right": ["cpu", "memory", "disk", "pulseaudio", "clock", "tray"],
+    "modules-right": ["custom/cpu", "custom/memory", "disk", "pulseaudio", "clock", "tray"],
     "sway/workspaces": {
         "disable-scroll": true,
         "all-outputs": true
     },
-    "cpu": {
-        "interval": 1,
-        "format": "CPU {usage}%"
+    "custom/cpu": {
+        "exec": "~/.config/waybar/top-procs.sh cpu",
+        "return-type": "json",
+        "interval": 2
     },
-    "memory": {
-        "interval": 1,
-        "format": "MEM {percentage}%"
+    "custom/memory": {
+        "exec": "~/.config/waybar/top-procs.sh mem",
+        "return-type": "json",
+        "interval": 2
     },
     "disk": {
         "interval": 60,
         "format": "DSK {free}",
+        "tooltip-format": "{used} / {total} ({percentage_used}%)",
         "path": "/"
     },
     "pulseaudio": {
