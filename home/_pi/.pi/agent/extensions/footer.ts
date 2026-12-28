@@ -68,12 +68,10 @@ function renderFooter(
     const percentValue = contextUsage?.percent ?? 0;
     const percent = contextUsage?.percent !== null ? percentValue.toFixed(1) : "?";
 
-    // Line 1: cwd, optional branch and session name.
+    // Line 1: cwd and optional branch; the aws status and session name are added below.
     let pwd = formatCwd(ctx.sessionManager.getCwd(), process.env.HOME || process.env.USERPROFILE);
     const branch = footerData.getGitBranch();
     if (branch) pwd = `${pwd} (${branch})`;
-    const sessionName = ctx.sessionManager.getSessionName();
-    if (sessionName) pwd = `${pwd} • ${theme.italic(sessionName)}`;
 
     // Line 2 left: cost, tokens, then cache/context group.
     const parts: string[] = [];
@@ -155,13 +153,15 @@ function renderFooter(
     // Line 3: extension statuses, sorted by key.
     const statuses = footerData.getExtensionStatuses();
 
-    // Line 1: cwd, truncated to the terminal width; the "aws" status (set by
-    // aws-profile.ts) is right-aligned above the model.
+    // Line 1: cwd plus the "aws" status (set by aws-profile.ts), truncated to the
+    // terminal width; the session name is right-aligned above the model.
     const dots = theme.fg("dim", "...");
     const aws = sanitizeStatusText(statuses.get("aws") ?? "");
-    if (aws && visibleWidth(aws) + 2 < width) {
-        const left = truncateToWidth(theme.fg("dim", pwd), width - visibleWidth(aws) - 2, dots, true);
-        lines.push(left + "  " + theme.fg("dim", aws));
+    if (aws) pwd = `${pwd} • ${aws}`;
+    const sessionName = sanitizeStatusText(ctx.sessionManager.getSessionName() ?? "");
+    if (sessionName && visibleWidth(sessionName) + 2 < width) {
+        const left = truncateToWidth(theme.fg("dim", pwd), width - visibleWidth(sessionName) - 2, dots, true);
+        lines.push(left + "  " + theme.fg("dim", theme.italic(sessionName)));
     } else {
         lines.push(truncateToWidth(theme.fg("dim", pwd), width, dots));
     }

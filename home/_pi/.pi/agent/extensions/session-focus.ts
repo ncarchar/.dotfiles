@@ -1,15 +1,14 @@
 /*
  * Generates a few-word description of what this session is working on, shown
- * in the footer, and (if the session has no name yet) used as its name so
- * /resume lists something meaningful. Runs once at session start, then
- * refreshes every REFRESH_EVERY_TURNS turns, not every prompt, so the extra
- * model call costs almost nothing.
+ * in the footer and used as the session name so /resume lists something
+ * meaningful. Skips sessions whose name was set by hand, and records its own
+ * titles as a custom entry to tell them apart. Runs once at session start, then
+ * on every agent_settled (pi is idle, waiting for user input), not per turn.
  */
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 import { decide } from "./lib/jev";
-
-const REFRESH_EVERY_TURNS = 3;
+import { buildFocusText, cleanTopic, FOCUS_ENTRY, lastAutoName, type Entry } from "./lib/session-focus";
 
 /* Only regenerate when Jev is confident the title no longer fits. A higher bar
  * here flaps on borderline titles (e.g. p=0.67) and toggles between synonyms.
@@ -21,34 +20,25 @@ const TITLE_ACCURATE_THRESHOLD = 0.4;
  * dilutes new topics with old ones, so the title lags and Jev always says stale.
  */
 const MAX_HISTORY_CHARS = 3000;
-const MAX_TOPIC_WORDS = 3;
-const TITLE_PREFIX = "π - ";
+const PROMPT_TOPIC_WORDS = 4;
+// Hard cap, a buffer over the prompt's ask; longer replies are dropped and the current title stays.
+const MAX_TOPIC_WORDS = 6;
 
-type Entry = { type?: string; message?: { role?: string; content?: unknown } };
+// Same model, as named by the anthropic and openrouter providers.
+const TITLE_MODELS: [string, string][] = [
+    ["anthropic", "claude-haiku-latest"],
+    ["openrouter", "~anthropic/claude-haiku-latest"],
+    ["openrouter", "anthropic/claude-haiku-latest"],
+];
 
-export function extractText(content: unknown): string {
-    if (typeof content === "string") return content;
-    if (!Array.isArray(content)) return "";
-    return content
-        .map((part) => {
-            if (!part || typeof part !== "object") return "";
-            const block = part as { type?: string; text?: string };
-            return block.type === "text" && typeof block.text === "string" ? block.text : "";
-        })
-        .filter(Boolean)
-        .join("\n");
-}
-
-export function buildFocusText(entries: Entry[]): string {
-    const lines: string[] = [];
-    for (const entry of entries) {
-        if (entry.type !== "message" || !entry.message?.role) continue;
-        const role = entry.message.role;
-        if (role !== "user" && role !== "assistant") continue;
-        const text = extractText(entry.message.content).trim();
-        if (text) lines.push(`${role === "user" ? "User" : "Assistant"}: ${text}`);
+function titleModel(ctx: ExtensionContext) {
+    for (const [provider, id] of TITLE_MODELS) {
+        const model = ctx.modelRegistry.find(provider, id);
+        if (model && ctx.modelRegistry.hasConfiguredAuth(model)) {
+            return model;
+        }
     }
-    return lines.join("\n").slice(-MAX_HISTORY_CHARS);
+    return ctx.model && ctx.modelRegistry.hasConfiguredAuth(ctx.model) ? ctx.model : undefined;
 }
 
 async function titleStillAccurate(title: string, history: string): Promise<boolean> {
@@ -74,31 +64,42 @@ async function titleStillAccurate(title: string, history: string): Promise<boole
 
         return false;
     } catch {
-        // Jev failure (timeout, HTTP error) is non-fatal: fall through and
-        // regenerate the title. Silent by design so it never reaches the prompt.
-        return false;
+        // Jev failure (timeout, HTTP error) is non-fatal: keep the current title
+        // so a Jev outage does not cost a model call on every settle. Silent by
+        // design so it never reaches the prompt.
+        return true;
     }
 }
 
 async function generateTopic(ctx: ExtensionContext, pi: ExtensionAPI): Promise<void> {
-    const history = buildFocusText(ctx.sessionManager.getBranch());
+    const current = pi.getSessionName();
+    const auto = lastAutoName(ctx.sessionManager.getEntries() as Entry[]);
+    if (current && current !== auto) {
+        return;
+    }
+
+    const history = buildFocusText(ctx.sessionManager.getBranch(), MAX_HISTORY_CHARS);
     if (!history.trim()) {
         return;
     }
 
-    const current = pi.getSessionName();
     if (current && (await titleStillAccurate(current, history))) {
         return;
     }
 
-    const model = ctx.model;
-    if (!model || !ctx.modelRegistry.hasConfiguredAuth(model)) {
+    const model = titleModel(ctx);
+    if (!model) {
         return;
     }
 
     const prompt = [
-        `Write a specific 2-${MAX_TOPIC_WORDS} word title for the MOST RECENT topic of this coding session. Include the subject and its focus (e.g. "tiger conservation", not "tiger"). The last messages matter most; ignore older, completed topics.`,
-        "Reply with only the title: no punctuation, no quotes, no explanation.",
+        `Write a specific 2-${PROMPT_TOPIC_WORDS} word title for this coding session. Include the subject and its focus (e.g. "programming conservation", not "programming"). The last messages matter most; ignore older topics unrelated to the latest one.`,
+        ...(current
+            ? [
+                  `The current title is "${current}". If the latest topic is related to it, broaden the title to cover both; if it is unrelated, replace it with a title for the latest topic.`,
+              ]
+            : []),
+        "Reply with only the title: no punctuation, no quotes, no explanation, no prefixes.",
         "",
         "<conversation>",
         history,
@@ -118,8 +119,6 @@ async function generateTopic(ctx: ExtensionContext, pi: ExtensionAPI): Promise<v
         },
         {
             maxTokens: 256,
-            // No reasoningEffort: for deepseek (thinkingFormat "deepseek") this sends
-            // thinking: { type: "disabled" }, so the title call runs without reasoning.
             sessionId: ctx.sessionManager.getSessionId(),
         }
     );
@@ -128,22 +127,16 @@ async function generateTopic(ctx: ExtensionContext, pi: ExtensionAPI): Promise<v
         .filter((c): c is { type: "text"; text: string } => c.type === "text")
         .map((c) => c.text)
         .join(" ");
-    const topic = text.replace(/\s+/g, " ").trim().toLowerCase();
+    const topic = cleanTopic(text, MAX_TOPIC_WORDS);
     if (!topic) {
         return;
     }
 
-    const wordCount = topic.split(/\s+/).filter(Boolean).length;
-    if (wordCount > MAX_TOPIC_WORDS) {
-        return;
-    }
-
-    // Keep the footer title current; this overrides any manually-set name.
-    pi.setSessionName(TITLE_PREFIX + topic);
+    pi.setSessionName(topic);
+    pi.appendEntry(FOCUS_ENTRY, { name: pi.getSessionName() ?? topic });
 }
 
 export default function sessionFocus(pi: ExtensionAPI) {
-    let turns = 0;
     let running = false;
     let stopped = false;
 
@@ -161,42 +154,11 @@ export default function sessionFocus(pi: ExtensionAPI) {
         refresh(ctx);
     });
 
-    pi.on("turn_end", async (_event, ctx) => {
-        turns += 1;
-        if (turns === 1 || turns % REFRESH_EVERY_TURNS === 0) refresh(ctx);
+    pi.on("agent_settled", async (_event, ctx) => {
+        refresh(ctx);
     });
 
     pi.on("session_shutdown", () => {
         stopped = true;
     });
-}
-
-if (process.env.SESSION_FOCUS_SELFTEST) {
-    const sample: Entry[] = [
-        {
-            type: "message",
-            message: { role: "user", content: "Refactor the auth module to use JWT" },
-        },
-        {
-            type: "message",
-            message: {
-                role: "assistant",
-                content: [
-                    { type: "text", text: "On it" },
-                    { type: "toolCall", name: "read", arguments: {} },
-                ],
-            },
-        },
-        { type: "message", message: { role: "system", content: "" } },
-    ];
-    const text = buildFocusText(sample);
-    const ok =
-        text.includes("Refactor the auth module to use JWT") &&
-        text.includes("Assistant: On it") &&
-        !text.includes("System");
-    if (!ok) {
-        console.error("SELFTEST FAILED:\n" + text);
-        process.exit(1);
-    }
-    console.log("session-focus selftest ok");
 }
