@@ -23,7 +23,7 @@
     jq
     just
     parallel
-    pi-coding-agent
+    pi-bolt
     pulseaudio
     ripgrep
     socat
