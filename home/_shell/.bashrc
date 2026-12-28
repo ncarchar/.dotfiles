@@ -62,6 +62,8 @@ if [[ $HOSTNAME == COV* ]]; then
     alias ps-copy="/mnt/c/WINDOWS/system32/clip.exe"
     export BROWSER="/mnt/c/Users/CVHEW/AppData/Local/Mozilla Firefox/firefox.exe"
     export JAVA_TOOL_OPTIONS="-Djavax.net.ssl.trustStore=$HOME/.certs-java/ca-trust.p12 -Djavax.net.ssl.trustStorePassword=changeit"
+    # Bun (pi-bolt) ships its own CA list; trust the system bundle (Zscaler, Covestro CAs)
+    export NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
     export COV=1
     export wstore=/mnt/c/Store
     export whome=/mnt/c/Users/CVHEW
