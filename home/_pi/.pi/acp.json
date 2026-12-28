@@ -9,9 +9,9 @@
     "agents": {
       "reviewer": { "model": "openrouter/anthropic/claude-sonnet-5.5", "thinkingLevel": "high" },
       "planner": { "model": "openrouter/anthropic/claude-sonnet-5.5", "thinkingLevel": "high" },
-      "oracle": { "model": "openrouter/anthropic/claude-opus-5.5", "thinkingLevel": "high" },
-      "researcher": { "model": "openrouter/anthropic/claude-sonnet-5.5", "thinkingLevel": "high" },
-      "worker": { "model": "openrouter/anthropic/claude-sonnet-5.5", "thinkingLevel": "high" }
+      "oracle": { "model": "openrouter/anthropic/claude-opus-5.5", "thinkingLevel": "medium" },
+      "researcher": { "model": "openrouter/anthropic/claude-sonnet-5.5", "thinkingLevel": "medium" },
+      "worker": { "model": "openrouter/anthropic/claude-sonnet-5.5", "thinkingLevel": "medium" }
     }
   }
 }
