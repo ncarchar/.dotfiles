@@ -49,9 +49,6 @@ export _ZO_ECHO=1
 eval "$(zoxide init bash --no-cmd)"
 alias z="__zoxide_z"
 
-# pi-bolt comes from nix (nix/flake.nix input pi-bolt)
-# alias pi="pi-bolt"
-
 todo() { mkdir -p "$HOME/todo" && touch "$HOME/todo/todo.md"; nvim "$HOME/todo/todo.md"; }
 
 # atuin history
@@ -68,6 +65,3 @@ if [[ $HOSTNAME == COV* ]]; then
     export wstore=/mnt/c/Store
     export whome=/mnt/c/Users/CVHEW
 fi
-
-# Pi-Bolt
-export PATH="$HOME/.local/bin:$PATH"
