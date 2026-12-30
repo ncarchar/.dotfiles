@@ -125,6 +125,7 @@ reconstruct the original value.
 - Write code, comments, docs, and replies in English;
 - Replies should be succinct and easy to understand.
 - No em dashes, en dashes, or emojis, anywhere.
+- Put every command the user should run in a fenced ``` block, never inline or in a `>` quote, so F9 (`copy-code.ts`) can copy it.
 
 # numbered proposals
 
