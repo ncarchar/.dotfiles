@@ -40,8 +40,8 @@
     "pi-bolt": {
       "flake": false,
       "locked": {
-        "lastModified": 1798276454,
-        "narHash": "sha256-9hWCK7iGlrr3LvwWNjpeOuQTffJju4kQz7eslj1JWCo=",
+        "lastModified": 1798624699,
+        "narHash": "sha256-wFgGBYP7Cn4g3QVb8HkIZB6Ak/si/Bv9oD0erc+q8eQ=",
         "type": "tarball",
         "url": "https://github.com/opensec-git/Pi-Bolt/releases/latest/download/pi-bolt-linux-x64-jit.tar.xz"
       },
