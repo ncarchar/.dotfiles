@@ -17,6 +17,9 @@ switch:
 update:
     nix flake update --flake "path:./nix"
 
+update-pi-bolt:
+    nix flake update pi-bolt --flake "path:./nix"
+
 gc:
     nix-collect-garbage -d
 
