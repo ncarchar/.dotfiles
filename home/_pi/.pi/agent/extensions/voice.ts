@@ -1,5 +1,5 @@
 import { spawn, execFile, type ChildProcess } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { promisify } from "node:util";
 
@@ -15,13 +15,24 @@ const MODEL_NAMES = [
     "ggml-small-q8_0.bin",
 ];
 const ACTIVE_FILE = `${MODEL_DIR}/active.txt`;
+// Silero VAD drops silence, which stops whisper hallucinating text ("Thank you.") on quiet clips.
+const VAD_NAME = "ggml-silero-v6.2.0.bin";
+const VAD_MODEL = `${MODEL_DIR}/${VAD_NAME}`;
 const WAV = "/tmp/pi-voice.wav";
 const SOUND = `${homedir()}/.local/share/sounds/pi-turn.mp3`; // same chime as tmux-notify.ts
-const DOWNLOADS = MODEL_NAMES.map(
-    (name) => `mkdir -p ~/.local/share/whisper/models && cd ~/.local/share/whisper/models && curl -L -o ${name} "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/${name}"`,
-);
+const DOWNLOADS = [
+    ...MODEL_NAMES.map(
+        (name) => `mkdir -p ~/.local/share/whisper/models && cd ~/.local/share/whisper/models && curl -L -o ${name} "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/${name}"`,
+    ),
+    `VAD (optional, used when present): mkdir -p ~/.local/share/whisper/models && cd ~/.local/share/whisper/models && curl -L -o ${VAD_NAME} "https://huggingface.co/ggml-org/whisper-vad/resolve/main/${VAD_NAME}"`,
+];
 
 const modelPath = (name: string) => `${MODEL_DIR}/${name}`;
+
+// Whisper always encodes a 30 s window (audio_ctx 1500, 50 per second); shrink it to the clip.
+// The 768 floor avoids repetition loops: 512 + VAD looped on a 6 s clip with large-v3-turbo-q8_0.
+// s16le mono 16 kHz = 32000 bytes per second.
+const audioCtx = (wavBytes: number) => Math.min(1500, Math.max(768, Math.ceil((wavBytes / 32000) * 50) + 64));
 
 let modelName = (() => {
     try {
@@ -60,7 +71,11 @@ export default function voice(pi: ExtensionAPI) {
         try {
             const { stdout } = await execFileAsync(
                 "whisper-cli",
-                ["-m", modelPath(modelName), "-f", WAV, "-nt", "-np"],
+                [
+                    "-m", modelPath(modelName), "-f", WAV, "-nt", "-np",
+                    "-ac", String(audioCtx(statSync(WAV).size)),
+                    ...(existsSync(VAD_MODEL) ? ["--vad", "-vm", VAD_MODEL] : []),
+                ],
                 { encoding: "utf8" },
             );
             text = stdout.trim();
@@ -117,7 +132,7 @@ export default function voice(pi: ExtensionAPI) {
     });
 
     pi.registerCommand("voice-help", {
-        description: "Show the command to download the whisper model",
+        description: "Show the commands to download the whisper and VAD models",
         handler: async (_args, ctx) => {
             ctx.ui.notify(DOWNLOADS.join("\n"), "info");
         },
