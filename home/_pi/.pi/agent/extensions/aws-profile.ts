@@ -9,10 +9,11 @@
  * shortcut: no auto-refresh; re-run /aws after the credentials expire.
  */
 
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { promisify } from "node:util";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { fuzzyFilter, Input, Key, matchesKey, SelectList } from "@earendil-works/pi-tui";
 
@@ -26,28 +27,52 @@ const MIN_LEFT_MS = 5 * 60 * 1000;
 
 type Cached = { account: string; expiration: string; env: Record<string, string> };
 
+// Encoded so a profile name containing `/` cannot leave CACHE_DIR.
+const cacheFile = (profile: string) => join(CACHE_DIR, `${encodeURIComponent(profile)}.json`);
+
 function readCache(profile: string): Cached | undefined {
     try {
-        const c: Cached = JSON.parse(readFileSync(join(CACHE_DIR, `${profile}.json`), "utf8"));
+        const c: Cached = JSON.parse(readFileSync(cacheFile(profile), "utf8"));
         return Date.parse(c.expiration) - Date.now() > MIN_LEFT_MS ? c : undefined;
     } catch {
         return undefined;
     }
 }
 
-const aws = (...args: string[]) =>
-    execFileSync("aws", args, { encoding: "utf8", timeout: 30000, stdio: ["ignore", "pipe", "pipe"] });
+const run = promisify(execFile);
 
-// Input on top, SelectList below; the list is rebuilt per keystroke because
-// SelectList.setFilter only does prefix matching.
-function fuzzyPick(ctx: ExtensionContext, title: string, options: string[]) {
+async function aws(args: string[], env = process.env) {
+    const p = run("aws", args, { encoding: "utf8", timeout: 30000, env });
+    // Closed so a prompt (e.g. MFA) fails at once instead of waiting for the timeout.
+    p.child.stdin?.end();
+    return (await p).stdout;
+}
+
+// shortcut: also drops AWS_CONFIG_FILE/AWS_SHARED_CREDENTIALS_FILE, which our own `aws` calls
+// would need; snapshot them at load if the host ever sets them.
+function clearCreds() {
+    for (const v of [...VARS, ...SWITCHERS]) {
+        delete process.env[v];
+    }
+}
+
+// fzf layout: input at the bottom, best match right above it, list padded to a fixed
+// height so the input stays put. The list is rebuilt per keystroke because
+// SelectList.setFilter only does prefix matching. Tab switches between the
+// `-readonly` profiles (shown first) and the rest.
+const ROWS = 10;
+
+function pickProfile(ctx: ExtensionContext, options: string[]) {
     return ctx.ui.custom<string | undefined>((tui, theme, _kb, done) => {
         const input = new Input();
         input.focused = true;
         let list: SelectList;
+        let readonly = true;
         const build = () => {
-            const matches = fuzzyFilter(options, input.getValue(), (o) => o);
-            list = new SelectList(matches.map((o) => ({ value: o, label: o })), Math.min(Math.max(matches.length, 1), 10), {
+            const group = options.filter((o) => o === NONE || o.endsWith("-readonly") === readonly);
+            // Copy before reversing: fuzzyFilter returns `group` itself for an empty query.
+            const matches = [...fuzzyFilter(group, input.getValue(), (o) => o)].reverse();
+            list = new SelectList(matches.map((o) => ({ value: o, label: o })), ROWS, {
                 selectedPrefix: (t) => theme.fg("accent", t),
                 selectedText: (t) => theme.fg("accent", t),
                 description: (t) => theme.fg("muted", t),
@@ -56,21 +81,30 @@ function fuzzyPick(ctx: ExtensionContext, title: string, options: string[]) {
             });
             list.onSelect = (item) => done(item.value);
             list.onCancel = () => done(undefined);
+            list.setSelectedIndex(matches.length - 1);
         };
         build();
         return {
-            render: (width: number) => [
-                theme.fg("accent", theme.bold(title)),
-                ...input.render(width),
-                ...list.render(width),
-                theme.fg("dim", "type to filter, up/down, enter select, esc cancel"),
-            ],
+            render: (width: number) => {
+                const rows = list.render(width);
+                return [
+                    theme.fg("accent", theme.bold(`AWS profile for the agent [${readonly ? "readonly" : "other"}]`)),
+                    theme.fg("dim", "type to filter, tab readonly/other, up/down, enter select, esc cancel"),
+                    // +1 for the scroll info line SelectList adds when it overflows.
+                    ...Array(Math.max(ROWS + 1 - rows.length, 0)).fill(""),
+                    ...rows,
+                    ...input.render(width),
+                ];
+            },
             invalidate() {
                 input.invalidate();
                 list.invalidate();
             },
             handleInput(data: string) {
-                if ([Key.up, Key.down, Key.enter, Key.escape].some((k) => matchesKey(data, k))) {
+                if (matchesKey(data, Key.tab)) {
+                    readonly = !readonly;
+                    build();
+                } else if ([Key.up, Key.down, Key.enter, Key.escape].some((k) => matchesKey(data, k))) {
                     list.handleInput(data);
                 } else {
                     input.handleInput(data);
@@ -83,20 +117,27 @@ function fuzzyPick(ctx: ExtensionContext, title: string, options: string[]) {
 }
 
 export default function (pi: ExtensionAPI) {
+    // Bumped on every change, so a slow export that was superseded cannot restore old credentials.
+    let latest = 0;
+
+    function reset(ctx: ExtensionContext) {
+        latest++;
+        clearCreds();
+        ctx.ui.setStatus("aws", undefined);
+    }
+
     // Exports credentials for `profile` (or clears them for null) and updates the footer.
-    function apply(ctx: ExtensionContext, profile: string | null) {
-        for (const v of VARS) {
-            delete process.env[v];
-        }
+    async function apply(ctx: ExtensionContext, profile: string | null) {
+        reset(ctx);
+        const id = latest;
         if (!profile) {
-            ctx.ui.setStatus("aws", undefined);
             ctx.ui.notify("Agent AWS credentials cleared", "info");
             return;
         }
         try {
             let c = readCache(profile);
             if (!c) {
-                const x = JSON.parse(aws("configure", "export-credentials", "--profile", profile, "--format", "process"));
+                const x = JSON.parse(await aws(["configure", "export-credentials", "--profile", profile, "--format", "process"]));
                 const env: Record<string, string> = {
                     AWS_ACCESS_KEY_ID: x.AccessKeyId,
                     AWS_SECRET_ACCESS_KEY: x.SecretAccessKey,
@@ -104,25 +145,24 @@ export default function (pi: ExtensionAPI) {
                 if (x.SessionToken) {
                     env.AWS_SESSION_TOKEN = x.SessionToken;
                 }
-                Object.assign(process.env, env);
-                const account = aws("sts", "get-caller-identity", "--query", "Account", "--output", "text").trim();
+                const whoami = ["sts", "get-caller-identity", "--query", "Account", "--output", "text"];
+                const account = (await aws(whoami, { ...process.env, ...env })).trim();
+                if (id !== latest) {
+                    return;
+                }
                 c = { account, expiration: x.Expiration ?? "", env };
                 if (x.Expiration) {
                     mkdirSync(CACHE_DIR, { recursive: true, mode: 0o700 });
-                    writeFileSync(join(CACHE_DIR, `${profile}.json`), JSON.stringify(c), { mode: 0o600 });
+                    writeFileSync(cacheFile(profile), JSON.stringify(c), { mode: 0o600 });
                 }
             }
             Object.assign(process.env, c.env);
-            for (const v of SWITCHERS) {
-                delete process.env[v];
-            }
             ctx.ui.setStatus("aws", `${profile} (${c.account})`);
             ctx.ui.notify(`Agent AWS: ${profile}, expires ${c.expiration || "unknown"}`, "info");
         } catch (e) {
-            for (const v of VARS) {
-                delete process.env[v];
+            if (id !== latest) {
+                return;
             }
-            ctx.ui.setStatus("aws", undefined);
             ctx.ui.notify(`export-credentials failed (try: aws sso login --profile ${profile}): ${e}`, "error");
         }
     }
@@ -132,44 +172,48 @@ export default function (pi: ExtensionAPI) {
         handler: async (_args, ctx) => {
             let profiles: string[];
             try {
-                profiles = aws("configure", "list-profiles").trim().split("\n").filter(Boolean);
+                profiles = (await aws(["configure", "list-profiles"])).trim().split("\n").filter(Boolean);
             } catch (e) {
                 ctx.ui.notify(`aws configure list-profiles failed: ${e}`, "error");
                 return;
             }
-            const choice = await fuzzyPick(ctx, "AWS profile for the agent", [NONE, ...profiles]);
+            const choice = await pickProfile(ctx, [NONE, ...profiles]);
             if (!choice) {
                 return;
             }
             const profile = choice === NONE ? null : choice;
-            apply(ctx, profile);
+            // Recorded before the slow export, so a later /aws-clear stays the last entry.
             pi.appendEntry("aws-profile", { profile });
+            await apply(ctx, profile);
         },
     });
 
     pi.registerCommand("aws-clear", {
         description: "Clear the agent's AWS credentials and the cached copies",
         handler: async (_args, ctx) => {
-            apply(ctx, null);
+            await apply(ctx, null);
             rmSync(CACHE_DIR, { recursive: true, force: true });
             pi.appendEntry("aws-profile", { profile: null });
         },
     });
 
     // Re-export on resume/reload from the last profile chosen in this session.
-    pi.on("session_start", async (_event, ctx) => {
+    pi.on("session_start", (_event, ctx) => {
         const last = ctx.sessionManager
             .getEntries()
             .filter((e: any) => e.type === "custom" && e.customType === "aws-profile")
             .pop() as { data?: { profile: string | null } } | undefined;
         if (last?.data?.profile) {
-            apply(ctx, last.data.profile);
+            // Not awaited, so a slow `aws` call cannot hold up startup.
+            void apply(ctx, last.data.profile);
         } else {
             // A new or switched session must not inherit the previous session's credentials.
-            for (const v of VARS) {
-                delete process.env[v];
-            }
-            ctx.ui.setStatus("aws", undefined);
+            reset(ctx);
         }
+    });
+
+    // A reload or session switch must not be overtaken by this instance's pending export.
+    pi.on("session_shutdown", () => {
+        latest++;
     });
 }
